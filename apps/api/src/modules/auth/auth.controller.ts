@@ -57,11 +57,11 @@ export class AuthController {
     return res.redirect(`${web}/app`);
   }
 
-  /** Dev-only: passwordless login for local demo/UAT. Disabled unless NODE_ENV=development. */
+  /** Passwordless demo/UAT login. Must be explicitly enabled by environment. */
   @Post("dev-login")
   @Public()
   async devLogin(@Body() body: { email?: string }, @Res() res: Response) {
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.ENABLE_DEMO_LOGIN !== "true") {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found" } });
     }
     const email = (body.email ?? "").trim().toLowerCase();
