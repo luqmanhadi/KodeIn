@@ -11,3 +11,5 @@ build/
 coverage/
 *.tsbuildinfo
 prisma/migrations/**/migration_lock.toml.bak
+.vercel
+.env*
