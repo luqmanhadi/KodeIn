@@ -66,7 +66,13 @@ export class AuthController {
     }
     const email = (body.email ?? "").trim().toLowerCase();
     if (!email) return res.status(400).json({ error: { code: "EMAIL_REQUIRED", message: "Email wajib diisi" } });
-    const result = await this.auth.devLogin(email);
+    let result: Awaited<ReturnType<AuthService["devLogin"]>>;
+    try {
+      result = await this.auth.devLogin(email);
+    } catch (error) {
+      console.error("[auth] dev-login failed", error);
+      return res.status(503).json({ error: { code: "AUTH_DATABASE_ERROR", message: "Database login tidak bisa diakses" } });
+    }
     if (!result) return res.status(401).json({ error: { code: "USER_NOT_FOUND", message: "User tidak ditemukan (seed dulu: npm run db:seed)" } });
     if ("suspended" in result) return res.status(403).json({ error: { code: "ACCOUNT_SUSPENDED", message: "Akun disuspend" } });
     const token = await this.auth.issueSession(result.user.id);
