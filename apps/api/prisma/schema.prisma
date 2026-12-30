@@ -1,0 +1,506 @@
+// Kodein Learning — physical data model
+// Canonical logical model: docs/technical/DATABASE_DESIGN.md
+// Working defaults recorded in docs/decisions/OPEN_DECISIONS.md (TBD-01, TBD-07, TBD-08, GAP-11/12)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Identity & Access ----------
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum RoleCode {
+  LEARNER
+  TUTOR
+  INSTRUCTOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+model User {
+  id           String             @id @default(uuid())
+  email        String             @unique
+  name         String
+  avatarUrl    String?
+  status       UserStatus         @default(ACTIVE)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  identities        ExternalIdentity[]
+  roles             UserRole[]
+  rolesAssigned     UserRole[]         @relation("AssignedRoles")
+  coursesOwned      Course[]
+  programsCreated   Program[]
+  classesCreated    Class[]
+  auditActions      AuditLog[]         @relation("AuditActor")
+  entitlements      Entitlement[]
+  enrollments       Enrollment[]
+  orders            Order[]
+  progress          LessonProgress[]
+  taughtClasses     ClassTutor[]
+  grantsGiven       Entitlement[]      @relation("EntitlementGranter")
+}
+
+model ExternalIdentity {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  provider        String
+  providerSubject String
+  providerEmail   String
+  createdAt       DateTime @default(now())
+
+  @@unique([provider, providerSubject])
+  @@index([userId])
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  code        RoleCode @unique
+  name        String
+  description String
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(uuid())
+  code  String           @unique
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  roleId         String
+  role           Role     @relation(fields: [roleId], references: [id])
+  assignedBy     String?
+  assignedByUser User?    @relation("AssignedRoles", fields: [assignedBy], references: [id])
+  assignedAt     DateTime @default(now())
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model AuditLog {
+  id         String    @id @default(uuid())
+  actorId    String?
+  actor      User?     @relation("AuditActor", fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime  @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
+
+// ---------- Catalog & Learning Content ----------
+
+model Category {
+  id       String     @id @default(uuid())
+  name     String
+  slug     String     @unique
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  programs Program[]
+}
+
+model Program {
+  id          String            @id @default(uuid())
+  title       String
+  slug        String            @unique
+  description String
+  outcomes    String[]
+  categoryId  String?
+  category    Category?         @relation(fields: [categoryId], references: [id])
+  status      PublicationStatus @default(DRAFT)
+  createdById String
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  classes    Class[]
+  courses    ProgramCourse[]
+
+  @@index([status])
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Course {
+  id          String       @id @default(uuid())
+  title       String
+  slug        String       @unique
+  description String
+  status      CourseStatus @default(DRAFT)
+  ownerUserId String?
+  owner       User?        @relation(fields: [ownerUserId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  programs    ProgramCourse[]
+  classLinks  ClassCourse[]
+  sections    Section[]
+}
+
+model ProgramCourse {
+  programId  String
+  program    Program @relation(fields: [programId], references: [id])
+  courseId   String
+  course     Course  @relation(fields: [courseId], references: [id])
+  sortOrder  Int     @default(0)
+  isRequired Boolean @default(true)
+
+  @@id([programId, courseId])
+  @@index([courseId])
+}
+
+model ClassCourse {
+  classId    String
+  class      Class   @relation(fields: [classId], references: [id])
+  courseId   String
+  course     Course  @relation(fields: [courseId], references: [id])
+  sortOrder  Int     @default(0)
+  // availability window (optional) — D-19: class_courses drives learner curriculum
+  availableFrom DateTime?
+  availableTo   DateTime?
+
+  @@id([classId, courseId])
+  @@index([courseId])
+}
+
+enum DeliveryMode {
+  SELF_PACED
+  LIVE
+  HYBRID
+}
+
+enum RegistrationSetting {
+  AUTO
+  OPEN
+  CLOSED
+}
+
+enum ContentAccessPolicy {
+  PERPETUAL
+  CLASS_PERIOD
+}
+
+model Class {
+  id                  String              @id @default(uuid())
+  programId           String
+  program             Program             @relation(fields: [programId], references: [id])
+  name                String
+  slug                String              @unique
+  description         String
+  deliveryMode        DeliveryMode        @default(LIVE)
+  publicationStatus   PublicationStatus   @default(DRAFT)
+  // admin setting; effective registration status is derived (window + capacity) — D-17
+  registrationSetting RegistrationSetting @default(AUTO)
+  capacity            Int?
+  priceAmount         Int // IDR minor unit (rupiah). TBD-07 working default: class-level pricing
+  currency            String              @default("IDR")
+  registrationStartAt DateTime?
+  registrationEndAt   DateTime?
+  startsAt            DateTime?
+  endsAt              DateTime?
+  timezone            String              @default("Asia/Jakarta")
+  contentAccessPolicy ContentAccessPolicy @default(PERPETUAL) // TBD-01 working default
+  createdById         String
+  createdBy           User                @relation(fields: [createdById], references: [id])
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  courses      ClassCourse[]
+  tutors       ClassTutor[]
+  enrollments  Enrollment[]
+  sessions     LiveSession[]
+  orderItems   OrderItem[]
+  entitlements Entitlement[]
+
+  @@index([publicationStatus])
+  @@index([programId])
+}
+
+model ClassTutor {
+  classId     String
+  class       Class    @relation(fields: [classId], references: [id])
+  tutorUserId String
+  tutorUser   User     @relation(fields: [tutorUserId], references: [id])
+  assignedAt  DateTime @default(now())
+
+  @@id([classId, tutorUserId])
+  @@index([tutorUserId])
+}
+
+enum LessonType {
+  VIDEO
+  ARTICLE
+  DOCUMENT
+  QUIZ
+  ASSIGNMENT
+}
+
+model Section {
+  id       String   @id @default(uuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id])
+  title    String
+  sortOrder Int     @default(0)
+  lessons  Lesson[]
+
+  @@index([courseId])
+}
+
+model Lesson {
+  id              String     @id @default(uuid())
+  sectionId       String
+  section         Section    @relation(fields: [sectionId], references: [id])
+  title           String
+  type            LessonType
+  contentBody     String?
+  videoUrl        String? // served only through entitlement-checked endpoint (BR-011)
+  durationSeconds Int?
+  sortOrder       Int        @default(0)
+  isPreview       Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  progress LessonProgress[]
+
+  @@index([sectionId])
+}
+
+// ---------- Tutor & Schedule ----------
+
+enum SessionStatus {
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+model LiveSession {
+  id            String        @id @default(uuid())
+  classId       String
+  class         Class         @relation(fields: [classId], references: [id])
+  title         String
+  description   String?
+  startsAt      DateTime
+  endsAt        DateTime
+  timezone      String        @default("Asia/Jakarta")
+  meetingUrl    String?
+  status        SessionStatus @default(SCHEDULED)
+  createdAt     DateTime      @default(now())
+
+  @@index([classId])
+}
+
+// ---------- Commerce ----------
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  orderNumber    String      @unique
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  status         OrderStatus @default(PENDING)
+  subtotalAmount Int
+  discountAmount Int         @default(0)
+  totalAmount    Int
+  currency       String      @default("IDR")
+  paidAt         DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  items       OrderItem[]
+  payments    Payment[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id])
+  itemType    String  @default("CLASS") // GAP-11 working default: class-only purchases
+  classId     String
+  class       Class   @relation(fields: [classId], references: [id])
+  itemName    String // price/name snapshot — BR-014
+  unitPrice   Int
+  quantity    Int     @default(1)
+  totalAmount Int
+
+  enrollment Enrollment?
+
+  @@index([orderId])
+  @@index([classId])
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id])
+  provider    String        @default("mock") // TBD-02: swap via provider abstraction
+  providerRef String        @unique
+  amount      Int
+  currency    String        @default("IDR")
+  status      PaymentStatus @default(INITIATED)
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+// Append-only provider event store — webhook idempotency/replay protection (DM-9, BR-007)
+model WebhookEvent {
+  id         String   @id @default(uuid())
+  provider   String
+  eventId    String
+  payload    Json
+  status     String   @default("RECEIVED") // RECEIVED | PROCESSED | REJECTED
+  receivedAt DateTime @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+}
+
+// ---------- Enrollment & Entitlement ----------
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  SUSPENDED
+  CANCELLED
+}
+
+model Enrollment {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id])
+  classId     String
+  class       Class            @relation(fields: [classId], references: [id])
+  orderItemId String?          @unique
+  orderItem   OrderItem?       @relation(fields: [orderItemId], references: [id])
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime         @default(now())
+  completedAt DateTime?
+
+  entitlements Entitlement[]
+  progress     LessonProgress[]
+
+  // BR-008 / TBD-08: one active enrollment per user per class
+  @@unique([userId, classId])
+  @@index([classId])
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  SUSPENDED
+}
+
+enum ResourceType {
+  CLASS
+  COURSE
+  PROGRAM
+}
+
+model Entitlement {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id])
+  resourceType ResourceType     @default(CLASS) // GAP-12 working default: class-scoped access
+  classId      String
+  class        Class            @relation(fields: [classId], references: [id])
+  enrollmentId String?
+  enrollment   Enrollment?      @relation(fields: [enrollmentId], references: [id])
+  status       EntitlementStatus @default(ACTIVE)
+  startsAt     DateTime         @default(now())
+  expiresAt    DateTime? // TBD-01: null = perpetual, or class endsAt under CLASS_PERIOD policy
+  grantedById  String?
+  grantedBy    User?            @relation("EntitlementGranter", fields: [grantedById], references: [id])
+  revokedAt    DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId, classId])
+  @@index([status])
+}
+
+// ---------- Learning Progress ----------
+
+enum ProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model LessonProgress {
+  id              String         @id @default(uuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id])
+  lessonId        String
+  lesson          Lesson         @relation(fields: [lessonId], references: [id])
+  enrollmentId    String
+  enrollment      Enrollment     @relation(fields: [enrollmentId], references: [id])
+  status          ProgressStatus @default(IN_PROGRESS)
+  positionSeconds Int?
+  completedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([enrollmentId])
+}

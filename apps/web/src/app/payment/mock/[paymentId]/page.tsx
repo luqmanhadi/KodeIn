@@ -1,0 +1,9 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { api, idr } from "@/lib/api";
+
+export default function MockPaymentPage() { const { paymentId } = useParams<{ paymentId: string }>(); const router = useRouter(); const [order, setOrder] = useState<any>(); const [busy, setBusy] = useState(false);
+  useEffect(() => { api("/orders").then((orders: any[]) => setOrder(orders.find((o) => o.payments?.some((p: any) => p.id === paymentId)))); }, [paymentId]);
+  async function pay(status: "SUCCEEDED" | "FAILED") { setBusy(true); const res = await fetch("/api/mock-pay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ paymentId, status }) }); if (res.ok) router.push(status === "SUCCEEDED" ? "/app/my-learning?paid=1" : "/app/orders?failed=1"); else setBusy(false); }
+  return <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-5 py-16"><div className="card w-full max-w-md p-8 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-2xl">⌁</div><p className="eyebrow mt-6 text-amber-600">Sandbox payment</p><h1 className="mt-2 text-2xl font-bold">Mock payment provider</h1><p className="mt-3 text-sm text-slate-500">Ini halaman simulasi pembayaran lokal. Di production akan digantikan provider resmi.</p>{order && <div className="my-7 rounded-2xl bg-slate-50 p-4 text-left"><p className="text-xs text-slate-500">Order {order.orderNumber}</p><p className="mt-2 text-2xl font-bold">{idr(order.totalAmount)}</p><p className="mt-1 text-sm text-slate-500">{order.items?.[0]?.itemName}</p></div>}<div className="grid grid-cols-2 gap-3"><button disabled={busy} onClick={() => pay("FAILED")} className="btn-secondary">Gagal</button><button disabled={busy} onClick={() => pay("SUCCEEDED")} className="btn-primary">Bayar sukses</button></div></div></main>; }

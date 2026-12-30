@@ -1,0 +1,5 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, idr, dateID } from "@/lib/api";
+import { Badge } from "@/components/ui";
+export default function AdminClasses() { const [items, setItems] = useState<any[]>([]); useEffect(() => { api("/admin/classes").then(setItems).catch(() => {}); }, []); return <div><p className="eyebrow">Delivery operations</p><h1 className="mt-2 text-3xl font-bold">Classes / Cohorts</h1><div className="mt-8 space-y-3">{items.map((c) => <div className="card flex flex-wrap items-center justify-between gap-4 p-5" key={c.id}><div><div className="flex items-center gap-3"><h2 className="font-bold">{c.name}</h2><Badge tone={c.publicationStatus === "PUBLISHED" ? "green" : "amber"}>{c.publicationStatus}</Badge><Badge tone={c.registrationStatus === "OPEN" ? "green" : "slate"}>{c.registrationStatus}</Badge></div><p className="mt-2 text-sm text-slate-500">{c.program?.title} · {idr(c.priceAmount)} · {c.seatsTaken}/{c.capacity || "∞"} seats</p><p className="mt-1 text-xs text-slate-400">{dateID(c.startsAt)}</p></div><a href={`/classes/${c.slug}`} className="btn-secondary">Preview</a></div>)}</div></div>; }

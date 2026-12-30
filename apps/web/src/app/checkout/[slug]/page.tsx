@@ -1,0 +1,10 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { api, idr } from "@/lib/api";
+
+export default function CheckoutPage() { const { slug } = useParams<{ slug: string }>(); const router = useRouter(); const [c, setC] = useState<any>(); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  useEffect(() => { api(`/catalog/classes/${slug}`).then(setC).catch((e) => setError(e.message)); }, [slug]);
+  async function buy() { setLoading(true); try { const result = await api<any>("/checkout", { method: "POST", body: JSON.stringify({ classSlug: slug }) }); if (result.freeEnrollment) router.push("/app/my-learning"); else router.push(`/payment/mock/${result.paymentId}`); } catch (e: any) { setError(e.message); } finally { setLoading(false); } }
+  if (error) return <main className="shell py-20"><div className="card p-8 text-center text-red-600">{error}</div></main>; if (!c) return <main className="shell py-20">Memuat checkout...</main>;
+  return <main className="shell max-w-3xl py-14"><p className="eyebrow">Checkout</p><h1 className="mt-3 text-3xl font-bold">Konfirmasi pendaftaran</h1><div className="card mt-8 p-6"><div className="flex items-start justify-between gap-5"><div><p className="text-sm text-slate-500">Program</p><h2 className="mt-1 text-xl font-bold">{c.name}</h2><p className="mt-2 text-sm text-slate-500">Akses materi setelah pembayaran berhasil diverifikasi oleh sistem.</p></div><p className="text-xl font-bold text-brand-600">{idr(c.priceAmount)}</p></div><div className="mt-8 border-t pt-5"><div className="flex justify-between text-sm"><span className="text-slate-500">Total pembayaran</span><strong>{idr(c.priceAmount)}</strong></div><button onClick={buy} disabled={loading || c.registrationStatus !== "OPEN"} className="btn-primary mt-5 w-full">{loading ? "Membuat order..." : "Lanjut ke pembayaran"}</button>{error && <p className="mt-3 text-sm text-red-600">{error}</p>}</div></div></main>; }

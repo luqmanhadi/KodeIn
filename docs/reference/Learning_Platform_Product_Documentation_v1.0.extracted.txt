@@ -1,0 +1,1267 @@
+LEARNING PLATFORM
+Product Requirements, System Requirements, Technical Design & Codex Implementation Guide
+DOCUMENT VERSION 1.0.0  |  28 DECEMBER 2026
+Status: Initial baseline for product discovery and technical planning Product reference: MySkill-style learning and mentoring platform
+
+Document Control
+Field
+Value
+Document title
+Learning Platform – Product & Technical Documentation
+Version
+1.0.0
+Date
+28 December 2026
+Status
+Draft / Initial baseline
+Product type
+Digital Learning & Mentoring Platform
+Primary reference
+MySkill-style structured learning with tutor sessions; Udemy-style course learning; KODEIN-style project-based learning
+Intended audience
+Product Manager, System Analyst, UI/UX Designer, Backend Engineer, Frontend Engineer, QA, and Codex
+
+Revision History
+Version
+Date
+Description
+1.0.0
+28 Dec 2026
+Initial consolidated PRD, SRS, TechDoc, and Codex implementation guide.
+
+How to Use This Document
+This document is the initial source of truth for product and engineering planning. Confirmed decisions are stated as requirements. Items marked TBD are unresolved and must not be silently assumed by implementation agents.
+PRD defines why the product exists, who it serves, and what capabilities are in scope.
+SRS defines system behavior, functional requirements, business rules, and acceptance criteria.
+TechDoc defines the proposed architecture, data model, integrations, API conventions, and security controls.
+Codex Guide defines repository and implementation constraints for AI-assisted development.
+Important Scope Note
+The first release is a paid-access learning platform. Users authenticate using Google. A user may browse published programs without purchasing. Paid learning access is granted automatically only after the backend verifies successful payment. Admins create and publish programs/classes, configure price, schedule, capacity, tutors, and learning content.
+The initial product has two application panels: User Panel and Admin Panel. Student, Tutor, and Instructor experiences can share the User Panel with role- and permission-based navigation. Admin functions are restricted to the Admin Panel.
+
+PART I — PRODUCT REQUIREMENTS DOCUMENT (PRD)
+1. Product Overview
+The Learning Platform is a web-based digital learning and mentoring platform that combines self-paced courses, structured learning programs, and tutor-led sessions. It enables users to discover programs, purchase access, consume learning materials, attend mentoring sessions, complete assignments, and track progress.
+1.1 Product Vision
+One platform, multiple ways to learn: enable learners to build practical skills through structured digital content and human mentoring in one consistent learning experience.
+1.2 Product Positioning
+Reference
+Product pattern adopted
+MySkill
+Structured programs, learning paths, mentoring, and career-oriented learning.
+Udemy
+Course catalog, course detail, video-based learning, and self-paced learning.
+KODEIN
+Project-based learning, tutor guidance, and visible learning outcomes.
+
+1.3 Product Goals
+Allow users to discover and purchase learning programs online.
+Provide a unified learning experience for video, documents, assignments, quizzes, and live tutor sessions.
+Allow admins to configure and operate programs/classes without developer intervention.
+Grant and revoke learning access based on verified purchase and entitlement rules.
+Track learner participation and progress at program, course, and lesson level.
+Create a foundation that can later support subscriptions, bundles, external instructors, and corporate learning.
+1.4 Non-goals for Initial Release
+Native iOS and Android applications.
+A fully open instructor marketplace with self-service instructor onboarding and automated payouts.
+Custom-built video conferencing infrastructure.
+AI tutor or AI-generated learning paths.
+Advanced affiliate/referral marketplace.
+Complex gamification and social feed.
+Multi-tenant corporate LMS.
+2. Target Users & Personas
+Persona
+Goals
+Primary capabilities
+Guest
+Explore available learning programs before registering.
+View homepage, catalog, program detail, tutor profile, price, schedule, and registration.
+Learner / Student
+Purchase and complete learning programs.
+Google login, checkout, access purchased content, attend sessions, submit assignments, view progress.
+Tutor
+Deliver mentoring and assess learners.
+View assigned classes, schedule, roster, attendance, review submissions, provide feedback.
+Instructor / Content Owner
+Create or maintain learning content where permitted.
+Manage assigned courses, sections, lessons, quizzes, and assignments.
+Admin
+Operate the learning business and control platform access.
+Manage users, roles, programs, classes, tutors, content, orders, payment status, and reporting.
+
+A single user account may have multiple roles. For example, a Tutor may also purchase a program as a Learner. The system must not create separate identity records for each role.
+3. Product Structure & Terminology
+Term
+Definition
+Course
+Reusable learning content containing sections and lessons.
+Program
+A sellable learning offering that packages one or more courses and/or mentoring components.
+Class / Cohort
+A specific delivery instance or batch of a program, with enrollment window, schedule, tutor assignment, and capacity.
+Learning Path
+An ordered or recommended sequence of courses/programs toward a learning goal. Post-MVP unless required.
+Section
+A logical grouping of lessons within a course.
+Lesson
+A learning unit such as video, article, document, quiz, or assignment.
+Live Session
+A scheduled tutor-led learning event associated with a class.
+Enrollment
+A learner's participation record in a class or program.
+Entitlement
+A permission record describing what learning resource a user may access and for what period.
+Order
+A user's purchase intent and commercial record.
+Payment
+A payment attempt or confirmed payment event from a payment provider.
+
+4. Core Business Model
+Initial monetization is paid access per program/class. The platform may later support free programs, subscriptions, bundles, and other pricing models, but these are not assumed to be in the MVP.
+4.1 Purchase Model
+A program/class may be configured as free or paid; paid is the primary initial model.
+The admin configures price, registration opening and closing time, quota/capacity, and publication status.
+A user may view public program information without purchasing.
+A user must authenticate before checkout.
+The user purchases a specific program/class offering, not a generic global account entitlement.
+Successful verified payment creates the corresponding enrollment and entitlement automatically.
+4.2 Access Duration
+TBD: whether learning material access remains available permanently after a cohort ends or expires with the class period. Recommended product policy: separate class participation dates from content access expiry. This allows a learner's live mentoring period to end while retaining access to recordings/materials for a separately defined period.
+4.3 Revenue and Commission
+Instructor revenue share, platform commission, tax treatment, payment gateway fees, settlement, and payout are TBD and excluded from MVP unless explicitly approved. The initial platform may operate with platform-owned programs and admin-managed tutor compensation.
+5. Product Modules
+Module
+User Panel
+Admin Panel
+MVP
+Authentication & Profile
+Google sign-in, profile, account settings
+User lookup, account status, role assignment
+Yes
+Catalog & Program Detail
+Browse, search/filter, view detail
+Create/edit/publish programs and classes
+Yes
+Course & Content
+View authorized lessons and resources
+Manage courses, sections, lessons, resources
+Yes
+Checkout & Payment
+Checkout, payment status, order history
+View orders and payment status
+Yes
+Enrollment & Entitlement
+My Learning and access status
+Enrollment lookup and controlled access adjustment
+Yes
+Learning Experience
+Video, document, lesson completion, progress
+Content management and progress monitoring
+Yes
+Tutor & Live Session
+View assigned sessions and join links
+Assign tutors and schedule sessions
+Phase 2 / limited MVP
+Assignment & Quiz
+Submit tasks and complete quizzes
+Create assessment and review submissions
+Phase 2
+Certificate
+View/download certificate if eligible
+Configure and issue certificates
+Phase 2
+Reporting
+Personal learning progress
+Sales, enrollment, learning operations
+Basic MVP
+Subscription & Bundles
+Manage recurring access
+Manage plans and bundles
+Later
+
+6. User Journeys
+6.1 Guest to Paid Learner
+Guest opens the public website and browses published programs.
+Guest opens program detail and reviews learning outcomes, curriculum, tutor, schedule, price, quota, and terms.
+Guest selects Enroll / Buy and is prompted to sign in with Google if not authenticated.
+Authenticated user reviews order summary and proceeds to payment.
+Backend creates an order and payment transaction.
+Payment provider processes the payment and sends a server-to-server notification/webhook.
+Backend verifies the payment event, updates order/payment status, and creates enrollment and entitlement idempotently.
+User receives confirmation and sees the purchased program in My Learning.
+User opens learning content and attends scheduled sessions according to entitlement and class rules.
+6.2 Admin Creates and Opens a Class
+Admin creates or selects a program.
+Admin creates a class/batch for that program.
+Admin configures class name, description, delivery mode, enrollment window, start/end date, capacity, price, and access policy.
+Admin associates courses and learning content with the class/program.
+Admin assigns tutor(s) and configures live session schedules where applicable.
+Admin saves as Draft, previews the public detail page, and publishes.
+Published and open-for-registration classes appear in the public catalog.
+Admin may close registration or mark the class full without deleting existing learner access.
+6.3 Tutor Workflow
+Tutor signs in using the same Google authentication mechanism.
+System checks tutor role and assigned classes.
+Tutor views assigned class roster and schedule.
+Tutor opens the authorized live session link, records attendance where enabled, and reviews learner submissions.
+Tutor provides feedback and assessment results within assigned classes only.
+7. Admin Class Configuration
+Configuration
+Description / validation
+Program association
+Select an existing program or create a new program.
+Class name
+Required, user-facing name for the batch.
+Description
+Required summary and learning outcomes.
+Delivery mode
+Self-paced, live mentoring, hybrid, or cohort-based. Exact combinations TBD.
+Course/content mapping
+Attach one or more courses and define availability.
+Tutor assignment
+Assign one or more active tutor users.
+Schedule
+Timezone-aware date/time, duration, session link/location.
+Price
+Currency and amount; free/paid configuration.
+Capacity
+Optional maximum number of enrollments; prevent overselling.
+Registration window
+Start and end timestamps; enforce during checkout.
+Learning period
+Program/class start and end dates.
+Content access policy
+Access start/end rules; TBD pending business decision.
+Publication status
+Draft, Published, Archived.
+Registration status
+Not Open, Open, Closed, Full.
+
+8. Success Metrics
+Metric
+Definition
+Program page conversion
+Paid orders / unique program detail visitors.
+Checkout conversion
+Successful paid orders / initiated checkouts.
+Payment success rate
+Successful payment attempts / total payment attempts.
+Enrollment success rate
+Valid paid orders with active enrollment / valid paid orders.
+Learning activation
+Enrolled learners who start at least one lesson / total enrolled learners.
+Course completion rate
+Learners meeting completion rules / learners enrolled.
+Live session attendance
+Attended learner-session records / expected learner-session records.
+Refund rate
+Refunded orders / paid orders.
+
+Targets are TBD and should be set after baseline usage data is available.
+9. MVP Scope & Release Strategy
+Release
+Scope
+MVP / Phase 1
+Google login, user/admin panels, RBAC, catalog, program/class setup, course/content management, paid checkout, payment verification, enrollment, entitlement, My Learning, lesson progress, basic order/admin reporting.
+Phase 1.1
+Tutor assignment, live session scheduling and join links, attendance, notifications, operational improvements.
+Phase 2
+Assignments, quizzes, grading, certificates, learning analytics, richer tutor tools.
+Phase 3
+Subscriptions, bundles, external instructor marketplace, commission/payout, affiliate, corporate learning, advanced recommendations.
+
+10. Assumptions, Dependencies & Open Decisions
+ID
+Item
+Status / proposed handling
+OD-01
+Post-class access duration
+TBD. Recommend separate class participation and content access expiry.
+OD-02
+Payment provider
+TBD. Evaluate Indonesian providers such as Midtrans or Xendit.
+OD-03
+Video hosting/streaming provider
+TBD. Use managed streaming/object storage; do not stream large files from app server.
+OD-04
+Live session provider
+TBD. Initially integrate Zoom/Google Meet or use meeting links.
+OD-05
+Tutor compensation and instructor revenue share
+TBD; excluded from MVP finance automation.
+OD-06
+Refund/cancellation policy
+TBD; must be defined before production payment launch.
+OD-07
+Class capacity behavior
+Recommended: reserve seats only under a controlled payment window or confirm seat after payment; exact policy TBD.
+OD-08
+Program/class product relationship
+Proposed: program is reusable offering definition; class is a scheduled batch/instance.
+OD-09
+Google OAuth account restrictions
+TBD whether any Google account may register or email/domain restrictions apply.
+
+
+PART II — SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+1. Purpose & Scope
+This SRS defines observable system behavior for the initial paid-access learning platform. Requirements are written so they can be converted into development tasks and test cases.
+2. Actors
+Actor
+Description
+Guest
+Unauthenticated visitor.
+Authenticated User
+Google-authenticated user without necessarily having purchased a program.
+Learner
+User with active enrollment/entitlement.
+Tutor
+User assigned to one or more classes.
+Instructor/Content Manager
+User authorized to manage specified course content.
+Admin
+User with administrative permissions.
+Payment Provider
+External service that processes payment and sends payment status notifications.
+
+3. Functional Requirements
+ID
+Requirement
+Priority
+FR-AUTH-001
+The system shall allow a user to authenticate using Google OAuth 2.0.
+Must
+FR-AUTH-002
+The system shall create or link one internal user identity to a verified Google identity.
+Must
+FR-AUTH-003
+The system shall maintain account status independently from authentication status.
+Must
+FR-AUTH-004
+The system shall not grant paid learning access solely because a user has authenticated.
+Must
+FR-AUTH-005
+The system shall support multiple roles per user.
+Must
+FR-AUTH-006
+The system shall enforce authorization on the backend for every protected operation.
+Must
+FR-CAT-001
+The system shall display only published programs/classes that are eligible for public display.
+Must
+FR-CAT-002
+The system shall allow guests to view public program details without purchasing.
+Must
+FR-CAT-003
+The program detail shall display learning outcomes, description, delivery mode, curriculum summary, tutor information where available, schedule, price, registration status, and terms.
+Must
+FR-ADM-001
+Admin shall create, view, update, publish, unpublish, and archive programs/classes according to permission.
+Must
+FR-ADM-002
+Admin shall configure price, capacity, registration window, learning period, delivery mode, content mapping, and tutor assignments.
+Must
+FR-ADM-003
+The system shall prevent publication when mandatory program/class fields are missing.
+Must
+FR-ADM-004
+The system shall separate publication status from registration status.
+Must
+FR-COURSE-001
+Admin or authorized content manager shall create and manage courses, sections, lessons, and resources.
+Must
+FR-COURSE-002
+The system shall support lesson types including video, article, document, quiz, and assignment; quiz/assignment authoring may be Phase 2.
+Must
+FR-COURSE-003
+The system shall prevent unauthorized users from retrieving protected lesson content or media URLs.
+Must
+FR-ORDER-001
+The system shall require authentication before checkout.
+Must
+FR-ORDER-002
+The system shall create an order with immutable price snapshots for each purchased item.
+Must
+FR-ORDER-003
+The system shall validate program publication, registration window, capacity, and price before accepting checkout.
+Must
+FR-ORDER-004
+The system shall create a payment attempt linked to an order.
+Must
+FR-PAY-001
+The system shall process payment provider callbacks/webhooks through a server endpoint.
+Must
+FR-PAY-002
+The system shall verify webhook authenticity using the provider's supported verification mechanism.
+Must
+FR-PAY-003
+The system shall handle duplicate and out-of-order webhook events safely.
+Must
+FR-PAY-004
+The system shall mark an order as paid only after trusted payment verification.
+Must
+FR-PAY-005
+The system shall not grant entitlement for pending, failed, expired, or unverified payments.
+Must
+FR-ENR-001
+The system shall create enrollment automatically after successful verified payment.
+Must
+FR-ENR-002
+The system shall create entitlement records for the purchased program/class and applicable learning resources.
+Must
+FR-ENR-003
+The system shall make enrollment and entitlement creation idempotent.
+Must
+FR-ENR-004
+The system shall prevent a user from accessing resources outside their active entitlement.
+Must
+FR-ENR-005
+The system shall support manual admin enrollment/entitlement adjustment with audit logging and permission checks.
+Should
+FR-LEARN-001
+The learner shall see purchased programs in My Learning.
+Must
+FR-LEARN-002
+The learner shall access lessons only when the relevant entitlement is active and within its access window.
+Must
+FR-LEARN-003
+The system shall record lesson progress and completion status.
+Must
+FR-LEARN-004
+The learner shall resume a lesson from the last saved position where applicable.
+Should
+FR-TUTOR-001
+The system shall allow admin to assign active tutor users to classes.
+Must
+FR-TUTOR-002
+A tutor shall only view classes, learners, sessions, and submissions assigned to that tutor.
+Must
+FR-TUTOR-003
+The system shall support scheduled live sessions with start/end time and meeting URL or location.
+Should
+FR-TUTOR-004
+The system should record learner attendance for a live session.
+Could
+FR-USER-001
+The user shall view and update permitted profile fields.
+Must
+FR-USER-002
+The user shall view order and payment history.
+Must
+FR-ADMIN-001
+The admin shall search and manage user accounts and role assignments according to permission.
+Must
+FR-ADMIN-002
+The admin shall view orders, payment statuses, enrollments, and basic operational reports.
+Must
+FR-AUDIT-001
+The system shall record audit events for sensitive admin actions, payment status changes, role changes, and manual access grants/revocations.
+Must
+FR-NOTIF-001
+The system shall notify users about payment outcome and successful enrollment through at least an in-app or email channel.
+Should
+
+4. Business Rules
+ID
+Rule
+BR-001
+Only Published programs/classes may appear in the public catalog.
+BR-002
+Publication status and registration status are separate state dimensions.
+BR-003
+A user may browse public program details without purchasing.
+BR-004
+Authentication is required before checkout.
+BR-005
+A paid entitlement is granted only after verified successful payment.
+BR-006
+Frontend redirect/success page is not proof of payment.
+BR-007
+Payment webhook processing must be idempotent.
+BR-008
+One successful order item must not create duplicate active enrollment for the same user and class.
+BR-009
+A class closed to registration must not accept new checkout, but existing valid learners retain access under their entitlement policy.
+BR-010
+Class capacity must not be exceeded. Capacity reservation behavior during pending payment is TBD.
+BR-011
+Course content access is checked server-side, not only hidden in the UI.
+BR-012
+Tutor access is limited to assigned classes and associated learning data.
+BR-013
+Manual admin access grants/revocations require permission and audit log.
+BR-014
+Order item price, currency, discount, and tax values must be snapshotted at purchase time.
+BR-015
+Refund behavior and resulting entitlement revocation/suspension must follow an approved refund policy; policy is TBD.
+BR-016
+Class end date does not automatically imply content entitlement expiry unless configured by access policy.
+
+5. State Models
+5.1 User Account Status
+Status
+Meaning
+Active
+Account may authenticate and use permitted features.
+Suspended
+Account access is restricted by admin/system policy.
+Deleted/Anonymized
+Account handled according to retention and privacy policy; exact lifecycle TBD.
+
+5.2 Program/Class Publication Status
+Status
+Meaning
+Draft
+Not publicly visible; editable by authorized admin.
+Published
+Publicly visible subject to registration and visibility rules.
+Archived
+No longer promoted/available for new purchase; historical records retained.
+
+5.3 Registration Status
+Status
+Meaning
+Not Open
+Registration start time has not been reached or admin has not opened registration.
+Open
+Eligible users may checkout while capacity remains.
+Closed
+Registration manually closed or registration end time passed.
+Full
+Capacity reached; no new enrollment accepted.
+
+5.4 Order & Payment Status
+Entity
+Suggested statuses
+Order
+Pending Payment, Paid, Cancelled, Expired, Partially Refunded, Refunded.
+Payment Attempt
+Initiated, Pending, Succeeded, Failed, Expired, Cancelled, Reversed.
+Enrollment
+Pending, Active, Completed, Suspended, Cancelled.
+Entitlement
+Scheduled, Active, Expired, Revoked, Suspended.
+
+Exact status transitions must be implemented as controlled backend state transitions. Do not allow arbitrary status updates from client requests.
+6. Use Cases
+Use Case
+Actor
+Precondition
+Expected result
+UC-01 Browse catalog
+Guest/User
+Public website available
+Eligible published programs are displayed.
+UC-02 View program detail
+Guest/User
+Program is publicly visible
+User sees program information and registration status.
+UC-03 Sign in with Google
+Guest
+Google OAuth configured
+Internal session is created and identity linked.
+UC-04 Purchase class
+User
+Authenticated; registration open; capacity available
+Order and payment attempt are created.
+UC-05 Confirm payment
+Payment Provider/System
+Valid provider event received
+Payment/order updated; enrollment and entitlement created once.
+UC-06 Access learning
+Learner
+Active entitlement
+Authorized lesson is accessible.
+UC-07 Create class
+Admin
+Admin has class management permission
+Draft class is saved with configured settings.
+UC-08 Publish class
+Admin
+Mandatory fields valid
+Class becomes publicly visible.
+UC-09 Assign tutor
+Admin
+Tutor account active
+Tutor is associated with class.
+UC-10 Review assigned learners
+Tutor
+Tutor assigned to class
+Tutor sees only assigned class roster and learning data.
+UC-11 Close registration
+Admin/System
+Class exists
+New purchases are blocked; existing entitlements remain governed by policy.
+
+7. Acceptance Criteria — Critical Flows
+7.1 Google Authentication
+Given a visitor selects Continue with Google, when Google authentication succeeds, then the system creates or retrieves the internal user identity.
+The same verified Google subject must map to the same internal user identity.
+A successful login must not automatically create a paid enrollment or entitlement.
+Suspended users must be denied protected application access according to account policy.
+7.2 Paid Enrollment
+Given an authenticated user checks out an open class, when the order is created, then the order contains a price snapshot and a payment attempt.
+Given a payment provider sends a valid success webhook, when the backend verifies it, then the order becomes Paid and enrollment/entitlement are created.
+When the same webhook is delivered more than once, the system must not create duplicate enrollment or entitlement.
+Given payment is pending, failed, expired, or invalid, the user must not access paid content.
+Given an order is paid, the purchased class must appear in My Learning.
+7.3 Class Publication
+Admin cannot publish a class missing mandatory fields.
+Published classes appear in the catalog only when their visibility rules allow it.
+Closed or full classes cannot be purchased.
+Closing registration does not remove access from existing paid learners.
+8. Non-Functional Requirements
+ID
+Category
+Requirement
+NFR-001
+Security
+All protected APIs must enforce server-side authentication and authorization.
+NFR-002
+Security
+OAuth secrets, payment secrets, and signing keys must be stored in secure environment/secret management, never committed to source control.
+NFR-003
+Security
+Payment webhook authenticity and idempotency must be enforced.
+NFR-004
+Security
+Sensitive admin actions must be audit logged.
+NFR-005
+Privacy
+Collect only necessary personal data; define privacy notice, retention, and deletion policy before production.
+NFR-006
+Performance
+Public catalog and program detail should be optimized for fast initial rendering; target metrics TBD after hosting baseline.
+NFR-007
+Availability
+Payment and enrollment workflows must recover safely from transient failures using retries and reconciliation.
+NFR-008
+Scalability
+Use object storage/CDN or managed streaming for large media; do not serve large video files through application processes.
+NFR-009
+Maintainability
+Use modular domain boundaries and automated tests for payment, access, and role rules.
+NFR-010
+Compatibility
+Responsive web experience for current desktop and mobile browsers.
+NFR-011
+Observability
+Structured logs and error monitoring for auth, payment, webhook, enrollment, and media access.
+NFR-012
+Accessibility
+Use semantic HTML, keyboard-accessible controls, labels, and sufficient contrast.
+NFR-013
+Localization
+Store timestamps in UTC and render in the user's configured timezone; initial UI language Bahasa Indonesia (TBD confirmation).
+
+9. Validation & Error Handling
+Return consistent API error format with machine-readable code, human-readable message, and trace/correlation ID where appropriate.
+Validate all user input on the backend even if frontend validation exists.
+Do not expose stack traces, secrets, provider credentials, or internal database errors to users.
+Payment and enrollment errors must be recoverable and visible to admins through operational status.
+When payment is confirmed but enrollment creation fails, queue/retry the entitlement workflow and provide reconciliation visibility.
+
+PART III — TECHNICAL DOCUMENTATION (TECHDOC)
+1. Architecture Principles
+Start with a modular monolith; do not introduce microservices without a demonstrated scaling or ownership need.
+Use one identity model across User Panel and Admin Panel.
+Keep business rules and authorization enforcement in backend services.
+Separate sellable products/programs from reusable learning content.
+Separate payment/order records from enrollment and entitlement records.
+Use provider webhooks as the authoritative payment confirmation channel.
+Use managed object storage/video streaming and CDN for media delivery.
+Keep all important state transitions auditable and idempotent.
+2. Proposed Technology Stack
+Layer
+Proposed technology
+Notes
+Frontend
+Next.js + TypeScript
+Public site and authenticated panels; may be one app with route groups or separate deployables.
+UI
+Tailwind CSS + shadcn/ui
+Reusable component system and responsive layouts.
+Backend
+NestJS + TypeScript
+Modular API and domain services.
+API style
+REST + OpenAPI
+Versioned endpoints; document request/response contracts.
+Database
+PostgreSQL
+Transactional relational data.
+ORM
+Prisma
+Schema migrations and typed database access.
+Cache/Queue
+Redis + BullMQ
+Background jobs, retries, notification jobs, webhook follow-up.
+Media storage
+S3-compatible object storage
+Private file storage; signed URLs for protected assets.
+Video
+Managed streaming provider (TBD)
+Adaptive streaming, playback authorization, transcoding.
+Authentication
+Google OAuth 2.0 / OIDC
+Internal session/token model after identity verification.
+Payment
+Midtrans or Xendit (TBD)
+Choose provider after commercial and technical evaluation.
+Live session
+Zoom/Google Meet integration (TBD)
+Store session metadata and protected join URL.
+Deployment
+Docker; hosting provider TBD
+Separate environment configuration for local, staging, production.
+Testing
+Jest/Vitest + API integration tests + Playwright
+Test critical user and admin flows.
+
+3. Logical Application Architecture
+[Browser]   |-- Public Website   |-- User Panel (Learner / Tutor / Instructor permissions)   |-- Admin Panel           |           v      [Backend API]           |           +-- Identity & Access Module           +-- User/Profile Module           +-- Catalog Module           +-- Program & Class Module           +-- Course & Content Module           +-- Order & Payment Module           +-- Enrollment & Entitlement Module           +-- Learning Progress Module           +-- Tutor & Session Module           +-- Notification Module           +-- Reporting & Audit Module           |           +-- PostgreSQL           +-- Redis / Background Queue           +-- Object Storage / Video Provider           +-- Google OAuth           +-- Payment Gateway           +-- Email / Notification Provider           +-- Live Meeting Provider
+4. Application Panels & Route Structure
+/   /programs   /programs/:slug   /login   /auth/callback   /checkout/:programOrClassId   /payment/result    /app     /dashboard     /catalog     /my-learning     /my-learning/:enrollmentId     /schedule     /assignments     /orders     /profile    /admin     /dashboard     /users     /roles     /programs     /classes     /courses     /content     /tutors     /enrollments     /orders     /payments     /reports     /settings
+Route visibility is not a security boundary. Every protected route and API operation must also be authorized server-side.
+5. Domain Module Responsibilities
+Module
+Responsibilities
+Owns / manages
+Identity & Access
+Google identity mapping, sessions, roles, permissions, account status.
+users, external_identities, roles, permissions, user_roles, role_permissions, sessions.
+Catalog
+Public listing, category, search, visibility.
+categories, catalog queries; references programs/classes.
+Program & Class
+Program definition, class/batch configuration, schedules, capacity, tutor assignment.
+programs, classes, class_courses, class_tutors, class_schedules.
+Course & Content
+Reusable courses, sections, lessons, resource metadata.
+courses, course_sections, lessons, lesson_resources.
+Commerce
+Order, order items, price snapshots, payment attempts, refunds.
+orders, order_items, payments, refunds.
+Enrollment & Entitlement
+Learner participation and access rights.
+enrollments, access_entitlements.
+Learning Progress
+Lesson state, completion, progress calculations.
+lesson_progress, course_progress.
+Tutor Operations
+Tutor assignment, attendance, feedback and session operations.
+class_tutors, live_sessions, attendance, feedback.
+Notification
+In-app/email notification jobs and delivery status.
+notifications, notification_deliveries.
+Audit & Reporting
+Audit events and operational reporting.
+audit_logs, reporting views/queries.
+
+6. Initial Logical Data Model
+The following is a logical baseline. Exact column types, indexes, constraints, and migration scripts must be finalized during detailed database design.
+6.1 Identity & Authorization
+Table
+Important fields / relationships
+users
+id (PK), email, display_name, avatar_url, status, created_at, updated_at.
+external_identities
+id (PK), user_id (FK), provider, provider_subject, provider_email, created_at. Unique(provider, provider_subject).
+roles
+id (PK), code, name, description.
+permissions
+id (PK), code, description.
+user_roles
+user_id (FK), role_id (FK), assigned_by, assigned_at. Unique(user_id, role_id).
+role_permissions
+role_id (FK), permission_id (FK). Unique(role_id, permission_id).
+audit_logs
+id, actor_user_id, action, entity_type, entity_id, before_data, after_data, ip_address, created_at.
+
+6.2 Learning Content
+Table
+Important fields / relationships
+categories
+id, parent_id nullable, name, slug, status.
+programs
+id, title, slug, description, outcomes, category_id, status, created_by.
+courses
+id, title, slug, description, status, owner_user_id nullable.
+program_courses
+program_id, course_id, sort_order, required_flag.
+classes
+id, program_id, name, delivery_mode, registration_status, publication_status, capacity, registration_start_at, registration_end_at, starts_at, ends_at, timezone, price_amount, currency, content_access_policy.
+class_courses
+class_id, course_id, sort_order, availability_start_at, availability_end_at.
+course_sections
+id, course_id, title, sort_order.
+lessons
+id, section_id, title, lesson_type, content_body, media_asset_id nullable, duration_seconds, sort_order, is_preview.
+lesson_resources
+id, lesson_id, resource_type, storage_key/url, filename, access_level.
+
+6.3 Tutor & Schedule
+Table
+Important fields / relationships
+class_tutors
+class_id, tutor_user_id, assignment_type, assigned_at.
+live_sessions
+id, class_id, title, description, starts_at, ends_at, timezone, meeting_provider, meeting_url, status.
+session_attendance
+id, live_session_id, learner_user_id, attendance_status, marked_by, marked_at.
+
+6.4 Commerce & Access
+Table
+Important fields / relationships
+orders
+id, user_id, order_number, status, subtotal_amount, discount_amount, total_amount, currency, created_at, paid_at.
+order_items
+id, order_id, item_type, item_id, class_id nullable, item_name_snapshot, unit_price, quantity, discount_amount, total_amount.
+payments
+id, order_id, provider, provider_transaction_id, provider_reference, amount, currency, status, idempotency_key, paid_at, raw_event_reference.
+refunds
+id, payment_id, amount, reason, status, provider_refund_id, created_at.
+enrollments
+id, user_id, class_id, order_item_id, status, enrolled_at, completed_at. Unique(user_id, class_id) unless repeat enrollment policy differs.
+access_entitlements
+id, user_id, resource_type, resource_id, enrollment_id, status, starts_at, expires_at, granted_by, revoked_at.
+
+6.5 Learning Progress
+Table
+Important fields / relationships
+lesson_progress
+id, user_id, lesson_id, enrollment_id, status, progress_percent, last_position_seconds, started_at, completed_at, updated_at.
+course_progress
+id, user_id, course_id, enrollment_id, completed_lessons, total_lessons, progress_percent, updated_at.
+assignments
+id, lesson_id, title, instructions, due_at, max_score, status.
+assignment_submissions
+id, assignment_id, user_id, enrollment_id, submission_text, file_reference, submitted_at, status.
+assignment_reviews
+id, submission_id, reviewer_user_id, score, feedback, reviewed_at.
+quizzes
+id, lesson_id, title, passing_score, attempt_limit, settings_json.
+quiz_questions
+id, quiz_id, question_type, question_text, points, sort_order.
+quiz_attempts
+id, quiz_id, user_id, enrollment_id, score, status, started_at, submitted_at.
+
+7. Key Relationship Diagram
+users 1---N external_identities users N---N roles (via user_roles) roles N---N permissions (via role_permissions)  programs 1---N classes programs N---N courses (via program_courses) classes N---N courses (via class_courses) courses 1---N course_sections course_sections 1---N lessons  classes N---N tutors/users (via class_tutors) classes 1---N live_sessions classes 1---N enrollments users 1---N enrollments enrollments 1---N access_entitlements enrollments 1---N lesson_progress  users 1---N orders orders 1---N order_items orders 1---N payments order_items 1---0..1 enrollment (for class purchase; exact cardinality may vary by product type)
+8. Critical Data & Design Decisions
+Separate Program from Class: Program is the reusable offering; Class is a specific batch/instance with schedule, tutor, capacity, and enrollment window.
+Separate Course from Program: Courses are reusable content; a program can bundle one or more courses.
+Separate Order/Payment from Enrollment: a financial transaction is not itself a learning access record.
+Use Entitlements: access is scoped to a user and a resource, with start/end dates and status.
+Snapshot commercial values in order_items so later price changes do not rewrite historical purchases.
+Use UTC for stored timestamps and retain IANA timezone identifiers for class display and scheduling.
+Use soft deletion/archive for commercially or academically referenced entities; do not hard-delete records that are part of order/enrollment history.
+Define unique constraints and idempotency keys for webhook processing, enrollment creation, and payment provider event handling.
+9. Authentication & Authorization Design
+9.1 Google OAuth
+Use Google OAuth 2.0 / OpenID Connect Authorization Code flow with PKCE where supported by the chosen client architecture.
+Validate ID token signature, issuer, audience, expiry, nonce, and verified email claim where applicable.
+Use Google's stable subject identifier (sub) as provider identity key; do not use email alone as the permanent external identity key.
+Link external identity to one internal users record.
+Create an application session after successful identity validation.
+Do not store Google client secret in browser code or source control.
+9.2 RBAC
+Role
+Typical access
+LEARNER
+Catalog, checkout, own orders, own enrollments, entitled learning content, own progress.
+TUTOR
+Assigned classes, assigned learner roster, assigned live sessions, attendance and assessment review as granted.
+INSTRUCTOR
+Assigned course/content authoring and course-level learner analytics as granted.
+ADMIN
+User, program, class, course, tutor, enrollment, order, and operational management according to permissions.
+SUPER_ADMIN
+Role/permission configuration and sensitive platform settings.
+
+Roles are bundles of permissions. Permission examples: program.read, program.create, program.publish, class.manage, user.role.assign, order.read, enrollment.grant, enrollment.revoke, content.manage, report.view. Enforce permissions in backend guards/policies and scope data by ownership/assignment.
+9.3 Two Panels, Multiple Roles
+The initial application has two UI panels: User Panel and Admin Panel. Learner, Tutor, and Instructor use the User Panel with role-specific navigation and authorization. Admin roles use the Admin Panel. A user with both learner and tutor roles can switch context where appropriate without creating a second account.
+10. Payment & Entitlement Integration
+10.1 Recommended Flow
+1. Client requests checkout for a class/program. 2. Backend validates:    - authenticated user    - class is Published    - registration is Open    - capacity/seat policy permits purchase    - price and currency are server-derived 3. Backend creates Order + OrderItem price snapshot. 4. Backend creates Payment attempt with provider. 5. Client is redirected or presented with provider payment UI. 6. Provider sends webhook to backend. 7. Backend verifies provider signature/authenticity. 8. Backend stores provider event/idempotency reference. 9. Backend transitions Payment and Order to confirmed states. 10. Backend creates Enrollment and Entitlement in a database transaction     or via transactional outbox workflow. 11. Notification is queued. 12. Reconciliation job checks unresolved paid orders and missing entitlements.
+10.2 Idempotency & Reliability
+Persist provider event ID or a deterministic idempotency key and enforce uniqueness.
+Webhook handler must acknowledge only after safely recording the event; downstream fulfillment may be asynchronous.
+Enrollment and entitlement creation must be safe to retry.
+Use transactional outbox or equivalent reliable event dispatch for payment-confirmed fulfillment.
+Implement a scheduled reconciliation job for paid orders without corresponding enrollment/entitlement.
+Never trust client-supplied amount, price, user ID, or payment status.
+10.3 Refund & Revocation
+Refund policy is TBD. Tech design must support refund records and entitlement state changes without deleting historical enrollment/order data. Define whether refund causes immediate revocation, scheduled revocation, or manual review before production.
+11. API Specification Conventions
+Base path proposal: /api/v1. Use JSON request/response payloads, consistent error envelopes, pagination, validation, and OpenAPI documentation.
+11.1 Proposed Endpoint Inventory
+Method
+Endpoint
+Purpose / access
+GET
+/api/v1/programs
+Public catalog with filters and pagination.
+GET
+/api/v1/programs/:slug
+Public program detail.
+GET
+/api/v1/classes/:id
+Public class detail and registration status.
+GET
+/api/v1/auth/google
+Start Google OAuth flow.
+GET
+/api/v1/auth/google/callback
+OAuth callback.
+POST
+/api/v1/auth/logout
+Authenticated session logout.
+GET
+/api/v1/me
+Current user and effective roles.
+GET
+/api/v1/me/learning
+Current user's active/relevant enrollments.
+POST
+/api/v1/checkout
+Create order/payment attempt.
+GET
+/api/v1/orders/:id
+Own order detail.
+POST
+/api/v1/webhooks/payments/:provider
+Provider webhook; signature verified.
+GET
+/api/v1/learning/:enrollmentId/lessons/:lessonId
+Access-controlled lesson detail.
+POST
+/api/v1/learning/:enrollmentId/lessons/:lessonId/progress
+Save lesson progress.
+GET
+/api/v1/tutor/classes
+Tutor's assigned classes.
+POST
+/api/v1/admin/programs
+Admin create program.
+POST
+/api/v1/admin/classes
+Admin create class.
+PATCH
+/api/v1/admin/classes/:id
+Admin update class.
+POST
+/api/v1/admin/classes/:id/publish
+Publish class after validation.
+POST
+/api/v1/admin/classes/:id/close-registration
+Close registration.
+POST
+/api/v1/admin/classes/:id/tutors
+Assign tutor.
+GET
+/api/v1/admin/orders
+Admin order search.
+GET
+/api/v1/admin/enrollments
+Admin enrollment search.
+POST
+/api/v1/admin/enrollments/:id/revoke
+Controlled access revocation.
+
+11.2 Example Error Envelope
+{   "error": {     "code": "CLASS_REGISTRATION_CLOSED",     "message": "Registration for this class is currently closed.",     "details": {},     "traceId": "request-correlation-id"   } }
+11.3 API Rules
+Use DTO/schema validation for all write endpoints.
+Use pagination for list endpoints; default and maximum page sizes must be defined.
+Use server-side filtering and sorting with allowlisted fields.
+Use consistent HTTP status codes and domain error codes.
+Do not expose internal database IDs if public opaque IDs/slugs are more appropriate.
+Document authentication, required permissions, and resource ownership for every protected endpoint.
+12. Media & Content Delivery
+Store media metadata in PostgreSQL and binary objects in object storage or a managed video platform.
+Use private buckets for paid content and issue short-lived signed access URLs or provider playback tokens after entitlement checks.
+Do not expose permanent private object URLs in public API responses.
+Validate file type, file size, malware scanning requirements, and upload authorization.
+Support CDN delivery for performance.
+TBD: video provider, transcoding profile, captions/subtitles, download policy, and DRM requirements.
+13. Notifications
+Event
+Recipient
+Channel (initial proposal)
+Account created / login security
+User
+In-app/email as needed.
+Order created
+User
+In-app/email.
+Payment successful
+User
+In-app/email.
+Payment failed/expired
+User
+In-app/email.
+Enrollment activated
+User
+In-app/email.
+Upcoming live session
+Enrolled learners and assigned tutor
+In-app/email; reminder cadence TBD.
+New assignment / feedback
+Enrolled learner
+In-app/email.
+
+14. Security, Privacy & Audit
+Apply least privilege to roles and permissions.
+Protect admin routes and APIs with explicit permissions and MFA policy decision (TBD).
+Use secure, HttpOnly, SameSite cookies for browser sessions where cookie-based auth is selected.
+Apply CSRF protection where applicable; enforce CORS allowlist.
+Rate-limit authentication, checkout, and sensitive endpoints.
+Validate and sanitize user-generated content; protect against XSS, injection, and insecure file upload.
+Encrypt traffic in transit and use managed encryption at rest where available.
+Do not log access tokens, OAuth secrets, payment credentials, or unnecessary personal data.
+Audit role changes, publication changes, payment adjustments, manual enrollment, and entitlement revocation.
+Define privacy policy, data retention, user deletion/anonymization, and incident response before production.
+15. Deployment & Environments
+Environment
+Purpose
+Data rules
+Local
+Developer workstation and local integration.
+Use synthetic/test data and sandbox credentials.
+Development
+Shared integration environment.
+No production secrets or unrestricted production personal data.
+Staging
+Pre-release acceptance and payment sandbox tests.
+Production-like configuration with test provider credentials.
+Production
+Live user and payment operations.
+Secret management, backups, monitoring, access controls, and incident procedures required.
+
+16. Observability & Operations
+Structured application logs with request/correlation IDs.
+Error tracking for frontend and backend.
+Metrics for API latency, error rate, webhook processing, queue depth, payment success, and enrollment fulfillment.
+Alerts for repeated webhook failures, paid order without entitlement, payment reconciliation mismatch, and storage/video provider errors.
+Automated database backups and tested restore procedure.
+Operational admin view for failed/pending payment and fulfillment exceptions.
+17. Testing Strategy
+Test level
+Coverage
+Unit
+Price calculation, registration eligibility, status transitions, entitlement policy, permission policy.
+Integration
+Google identity mapping, order creation, payment webhook verification, enrollment fulfillment, storage authorization.
+E2E
+Browse → Google login → checkout → payment sandbox → My Learning → access lesson.
+Admin E2E
+Create program/class → configure price/schedule/tutor → publish → verify catalog listing.
+Security
+IDOR/resource access, role escalation, webhook forgery/replay, session handling, file upload validation.
+Regression
+Payment retry, duplicate webhook, closed registration, full class, refund/revocation policy once defined.
+
+
+PART IV — CODEX IMPLEMENTATION GUIDE
+1. Purpose
+This section is intended to be converted into a repository-level Codex skill or development instruction. It defines non-negotiable project conventions so AI-assisted implementation follows the approved product and technical design.
+2. Codex Operating Rules
+Treat PRD, SRS, and TechDoc as the source of truth. Do not invent new business rules.
+When requirements conflict, stop and report the conflict; do not silently choose one.
+Mark unresolved requirements as TBD and ask for clarification before implementing behavior that depends on them.
+Do not implement subscription, marketplace payout, affiliate, or AI features in MVP unless explicitly added to scope.
+Do not equate Google login with purchase or paid access.
+Do not grant access based on frontend state, query parameters, redirect URLs, or client-side payment success.
+Do not trust client-supplied prices, payment statuses, roles, user IDs, or entitlement state.
+All authorization must be enforced on the backend.
+Keep User Panel and Admin Panel separate in navigation/layout, but share the same identity and authorization system.
+Learner, Tutor, and Instructor may share User Panel; show capabilities based on effective permissions.
+Use Program, Class, Course, Order, Payment, Enrollment, and Entitlement as distinct domain concepts.
+Keep payment fulfillment idempotent and auditable.
+Write tests for business rules and access control before considering a feature complete.
+3. Suggested Repository Structure
+learning-platform/   apps/     web/                 # Public website + User Panel + Admin Panel     api/                 # NestJS backend   packages/     ui/                  # Shared UI components     types/               # Shared domain/API types     validations/          # Shared schemas where appropriate     config/               # Shared lint/tsconfig/build config   docs/     PRD.md     SRS.md     TECHDOC.md     API-SPEC.md     ERD.md     BUSINESS-RULES.md     CODEX-GUIDE.md   infra/     docker/     scripts/   .env.example   docker-compose.yml   README.md
+This is a proposal. If the team chooses separate frontend deployables for public, user, and admin experiences, preserve shared packages and the same backend domain boundaries.
+4. Backend Module Structure
+src/   modules/     identity/     users/     access-control/     catalog/     programs/     classes/     courses/     content/     commerce/     payments/     enrollments/     entitlements/     learning-progress/     tutors/     live-sessions/     notifications/     audit/     reporting/   common/     guards/     decorators/     filters/     interceptors/     pipes/     database/     config/   main.ts
+5. Frontend Structure
+src/   app/     (public)/     (auth)/     (user)/     admin/   components/     ui/     shared/     catalog/     learning/     admin/   features/     authentication/     catalog/     checkout/     my-learning/     profile/     tutor/     program-management/     class-management/     user-management/   lib/   hooks/   types/   styles/
+6. Coding Standards
+Use TypeScript strict mode; avoid any unless documented and justified.
+Use clear domain names matching this documentation.
+Keep controllers thin; business logic belongs in application/domain services.
+Keep database access behind repository/data-access patterns appropriate to the chosen framework.
+Validate request DTOs at API boundaries.
+Use explicit enums or controlled state transition functions for domain statuses.
+Use database transactions for order/payment/enrollment operations that require atomicity.
+Use idempotency keys for external events and retryable operations.
+Do not duplicate business rules across frontend and backend; frontend may mirror validation for UX, backend remains authoritative.
+Avoid giant components, giant services, and cross-module database writes without a defined service boundary.
+Use migrations for schema changes; never modify production schema manually.
+Add tests for bug fixes and new business rules.
+7. Database Rules
+Use UUID or another consistently selected opaque primary key strategy; finalize before first migration.
+Use foreign keys for relational integrity.
+Add unique constraints for provider identity, role assignment, provider event IDs, and enrollment uniqueness as policy permits.
+Add indexes for common filters: status, slug, user_id, class_id, order_number, provider_transaction_id, registration dates.
+Use decimal/integer minor units for monetary values; never use floating-point for currency.
+Store currency code explicitly (e.g., IDR).
+Store timestamps in UTC; store IANA timezone for scheduled classes.
+Use soft-delete/archive for entities referenced by financial or learning history.
+Do not store raw payment card data.
+Do not store binary video files in PostgreSQL.
+8. Security Rules
+Every protected backend endpoint must declare authentication and permission requirements.
+Every resource read/write must validate ownership, enrollment, assignment, or admin permission as applicable.
+Never trust role or permission claims sent by the browser.
+Never expose private media storage keys or permanent signed URLs.
+Verify OAuth and payment provider responses server-side.
+Protect webhooks from forgery and replay.
+Keep secrets in environment/secret management and maintain .env.example without real values.
+Log security-relevant events without logging secrets or sensitive tokens.
+9. Definition of Done
+Requirement and acceptance criteria are implemented.
+Backend authorization and validation are implemented.
+Unit/integration tests cover critical business logic.
+Relevant E2E tests are updated for user/admin workflows.
+API documentation is updated.
+Database migration is included and tested.
+Loading, empty, success, and error states are implemented in UI.
+Responsive behavior is verified.
+No secrets or production personal data are committed.
+Audit logging is present for sensitive admin operations.
+Known limitations and TBDs are documented.
+10. Recommended Development Sequence
+Step
+Implementation order
+Exit condition
+1
+Repository bootstrap, lint, typecheck, test runner, Docker local environment.
+Developer can run frontend, API, and database locally.
+2
+Database foundation and identity model.
+Google login maps to one internal user; session and logout work.
+3
+RBAC and panel shell.
+User/Admin route access and backend permission guards work.
+4
+Program, class, course, and content administration.
+Admin can create and publish a valid class.
+5
+Public catalog and program detail.
+Guest can browse published/open offerings.
+6
+Order and payment sandbox integration.
+Authenticated user can initiate checkout and view order state.
+7
+Webhook verification and fulfillment.
+Verified payment creates enrollment/entitlement exactly once.
+8
+My Learning and protected content access.
+Only entitled user can access purchased learning materials.
+9
+Learning progress.
+Progress persists and resumes reliably.
+10
+Tutor assignment and schedule.
+Tutor sees only assigned classes; learners see relevant schedules.
+11
+Hardening, audit, monitoring, backup, and UAT.
+Critical acceptance and security tests pass.
+
+11. Initial Codex Skill Draft
+The following content can be placed in a repository skill file such as .agents/skills/learning-platform/SKILL.md or the skill location supported by the selected Codex workflow.
+--- name: learning-platform description: Implement and maintain the paid-access digital learning and mentoring platform according to the approved PRD, SRS, and TechDoc. ---  # Learning Platform Engineering Skill  ## Source of truth - Read docs/PRD.md, docs/SRS.md, docs/TECHDOC.md, docs/BUSINESS-RULES.md before implementing features. - Do not invent business rules. Raise unresolved decisions as TBD. - Keep product terminology consistent: Program, Class, Course, Order, Payment, Enrollment, Entitlement.  ## Core product rules - Users authenticate with Google OAuth. - Login does not grant paid learning access. - Public users can browse published programs/classes. - Checkout requires authentication. - Paid access is granted only after backend-verified payment success. - Payment webhook processing must be verified, idempotent, and auditable. - Enrollment and entitlement are separate from order and payment. - The application has User Panel and Admin Panel. - Learner, Tutor, and Instructor may share User Panel with permission-based capabilities.  ## Architecture - Follow the approved modular monolith boundaries. - Keep controllers thin and business logic in services/domain layer. - Enforce authorization on backend APIs. - Use database migrations for every schema change. - Use managed object storage/video streaming for media. - Do not introduce microservices without explicit approval.  ## Security - Never trust client-provided price, payment status, role, user ID, or access state. - Verify Google identity and payment provider webhook server-side. - Protect private learning resources with entitlement checks and short-lived access URLs. - Keep secrets out of source control. - Audit sensitive admin actions.  ## Quality - Add tests for every new business rule. - Test duplicate webhooks and retry scenarios. - Test unauthorized access to other users' enrollments and content. - Update OpenAPI and documentation when APIs change. - Meet the Definition of Done in docs/CODEX-GUIDE.md.
+12. Prompting Protocol for Codex (Later Stage)
+Do not ask Codex to build the entire platform in one prompt. Once documentation is approved, give Codex one bounded epic at a time. Each implementation request should reference the requirement IDs, affected modules, acceptance criteria, expected tests, and explicit out-of-scope items.
+Implementation task template:  Context: - Read the approved PRD, SRS, TechDoc, and Codex Skill.  Scope: - Requirement IDs: [FR-...] - Modules affected: [module names] - User journey: [specific flow]  Expected behavior: - [Given / When / Then acceptance criteria]  Constraints: - Do not change unrelated modules. - Do not invent unresolved business rules. - Enforce authorization on the backend. - Add/update tests and API documentation.  Deliverables: - Code changes - Database migration if required - Tests - Updated documentation - Summary of assumptions and unresolved items
+
+APPENDIX A — GLOSSARY
+Term
+Meaning
+Authentication
+Verifying who the user is.
+Authorization
+Determining what the authenticated user may do.
+RBAC
+Role-Based Access Control; permissions are grouped into roles.
+OAuth 2.0 / OIDC
+Standards used to authenticate with Google and obtain verified identity claims.
+Program
+Sellable learning offering or curriculum definition.
+Class / Cohort
+A scheduled delivery instance of a program.
+Course
+Reusable learning content.
+Order
+Commercial record representing a user's purchase.
+Payment
+Provider transaction or payment attempt.
+Enrollment
+Learner participation in a class/program.
+Entitlement
+Specific right to access a learning resource for a defined period.
+Webhook
+Server-to-server event notification from an external provider.
+Idempotency
+Guarantee that repeating the same operation/event does not create duplicate effects.
+
+APPENDIX B — OPEN DECISIONS BEFORE PRODUCTION
+ID
+Decision required
+Why it matters
+TBD-01
+Post-class content access duration and expiry policy.
+Determines entitlement dates and learner experience after cohort ends.
+TBD-02
+Payment gateway and supported payment methods.
+Determines checkout integration, webhook verification, refund APIs, and reconciliation.
+TBD-03
+Video hosting and playback provider.
+Determines upload, transcoding, playback authorization, captions, and costs.
+TBD-04
+Live mentoring provider and meeting link controls.
+Determines scheduling, attendance, recording, and access to meeting URLs.
+TBD-05
+Refund, cancellation, and transfer policy.
+Determines payment state machine and entitlement revocation.
+TBD-06
+Seat reservation during pending payment.
+Prevents overselling when several users checkout the final seat.
+TBD-07
+Program vs class pricing ownership.
+Determines whether price is configured at program level, class level, or both.
+TBD-08
+Can users buy multiple classes of the same program?
+Affects enrollment uniqueness and repeat purchase rules.
+TBD-09
+Are Tutor and Instructor distinct in MVP?
+Affects permission matrix and content ownership.
+TBD-10
+Admin MFA and approval policy for sensitive actions.
+Affects security posture and operational controls.
+TBD-11
+Initial language, currency, and timezone defaults.
+Affects UI, formatting, and scheduling.
+TBD-12
+Certificate completion rules.
+Affects assessment, progress, and certificate issuance.
+
+APPENDIX C — RECOMMENDED MVP ACCEPTANCE GATE
+A guest can browse published programs and view program/class detail.
+A guest can sign in with Google and receives one internal account identity.
+An authenticated user can purchase an open class through the configured payment provider sandbox.
+A payment success redirect alone does not grant access.
+A verified payment webhook marks the order paid and creates enrollment/entitlement exactly once.
+A learner can access only content included in their active entitlement.
+An admin can create, configure, publish, and close registration for a class.
+An admin can assign a tutor to a class.
+A tutor can see only assigned classes and relevant learners.
+A closed/full class cannot accept a new purchase.
+Critical actions and payment events are auditable.
+Automated tests cover authentication, authorization, payment webhook, enrollment, and content access.
+Document Status & Next Step
+This is a consolidated initial baseline, not a final production specification. The product direction and core paid-access flow are defined; unresolved commercial and operational policies are explicitly listed in Appendix B. Before generating implementation prompts, the product owner should approve the open decisions that affect data model, payment, entitlement expiry, and class operations.
+Recommended next artifact: a detailed screen-by-screen functional specification and wireframe inventory, followed by a normalized physical ERD and endpoint-level OpenAPI contract.

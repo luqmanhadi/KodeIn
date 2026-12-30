@@ -1,0 +1,5 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, dateID, idr } from "@/lib/api";
+import { Badge, Empty } from "@/components/ui";
+export default function OrdersPage() { const [orders, setOrders] = useState<any[]>([]); useEffect(() => { api("/orders").then(setOrders).catch(() => {}); }, []); return <div><p className="eyebrow">Billing</p><h1 className="mt-2 text-3xl font-bold">Order history</h1><div className="mt-8 space-y-3">{orders.map((o) => <div className="card flex flex-wrap items-center justify-between gap-4 p-5" key={o.id}><div><p className="text-xs text-slate-400">{o.orderNumber} · {dateID(o.createdAt)}</p><p className="mt-1 font-semibold">{o.items?.[0]?.itemName}</p></div><div className="flex items-center gap-4"><strong>{idr(o.totalAmount)}</strong><Badge tone={o.status === "PAID" ? "green" : o.status === "PENDING" ? "amber" : "red"}>{o.status}</Badge></div></div>)}{!orders.length && <Empty title="Belum ada order" text="Order pembelianmu akan muncul di sini."/>}</div></div>; }
