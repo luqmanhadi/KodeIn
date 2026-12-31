@@ -72,7 +72,6 @@ model Role {
   code        RoleCode @unique
   name        String
   description String
-  thumbnailUrl String?
   users       UserRole[]
   permissions RolePermission[]
 }
