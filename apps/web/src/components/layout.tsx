@@ -9,13 +9,14 @@ export function PublicHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const isAuthPage = pathname === "/login" || pathname === "/register";
-  useEffect(() => { api("/auth/me").then(setUser).catch(() => setUser(null)); }, []);
+  const isWorkspace = pathname === "/app" || pathname.startsWith("/app/") || pathname === "/tutor" || pathname.startsWith("/tutor/") || pathname === "/admin" || pathname.startsWith("/admin/");
+  useEffect(() => { fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" }).then((response) => response.ok ? response.json() : null).then(setUser).catch(() => setUser(null)); }, []);
   async function logout() {
     try { await api("/auth/logout", { method: "POST" }); } finally { setUser(null); router.push("/"); router.refresh(); }
   }
   return <header className="border-b border-slate-200 bg-white/90 backdrop-blur"><div className="shell flex h-16 items-center justify-between">
     <Link href="/" className="flex items-center gap-2 font-bold tracking-tight"><img src="/logo.png" alt="KODEIN" className="h-10 w-auto object-contain" /></Link>
-    <div className="flex items-center gap-2">{user ? <><span className="hidden text-sm text-slate-600 sm:inline">{user.name}</span><Link href={user.permissions?.includes("admin.panel") ? "/admin" : user.roles?.includes("TUTOR") ? "/tutor" : "/app"} className="btn-secondary">Dashboard</Link><button onClick={logout} className="btn-secondary">Keluar</button></> : user === null && !isAuthPage ? <><Link href="/login" className="btn-secondary">Masuk</Link><Link href="/register" className="btn-primary">Buat akun</Link></> : null}</div>
+    <div className="flex items-center gap-2">{user ? <><span className="hidden text-sm text-slate-600 sm:inline">{user.name}</span><Link href={user.permissions?.includes("admin.panel") ? "/admin" : user.roles?.includes("TUTOR") ? "/tutor" : "/app"} className="btn-secondary">Dashboard</Link><button onClick={logout} className="btn-secondary">Keluar</button></> : user === null && !isAuthPage && !isWorkspace ? <><Link href="/login" className="btn-secondary">Masuk</Link><Link href="/register" className="btn-primary">Buat akun</Link></> : null}</div>
   </div></header>;
 }
 
