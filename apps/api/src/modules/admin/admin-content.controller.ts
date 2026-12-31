@@ -487,7 +487,7 @@ export class AdminContentController {
   @RequirePermissions("lesson.manage")
   async createLesson(
     @Param("id") id: string,
-    @Body() body: { title?: string; type?: "VIDEO" | "ARTICLE" | "DOCUMENT" | "QUIZ" | "ASSIGNMENT"; contentBody?: string; videoUrl?: string; durationSeconds?: number; isPreview?: boolean },
+     @Body() body: { title?: string; type?: "VIDEO" | "ARTICLE" | "DOCUMENT" | "QUIZ" | "ASSIGNMENT"; contentBody?: string; videoUrl?: string; attachmentUrl?: string; quizQuestions?: unknown; passingScore?: number; durationSeconds?: number; isPreview?: boolean },
   ) {
     if (!body.title || !body.type) throw new BadRequestException({ code: "VALIDATION", message: "title & type wajib" });
     const count = await this.prisma.lesson.count({ where: { sectionId: id } });
@@ -498,6 +498,9 @@ export class AdminContentController {
         type: body.type,
         contentBody: body.contentBody,
         videoUrl: body.videoUrl,
+        attachmentUrl: body.attachmentUrl,
+        quizQuestions: body.quizQuestions as Prisma.InputJsonValue | undefined,
+        passingScore: body.passingScore,
         durationSeconds: body.durationSeconds,
         isPreview: body.isPreview ?? false,
         sortOrder: count,
@@ -507,13 +510,16 @@ export class AdminContentController {
 
   @Patch("lessons/:id")
   @RequirePermissions("lesson.manage")
-  async updateLesson(@Param("id") id: string, @Body() body: { title?: string; contentBody?: string; videoUrl?: string; durationSeconds?: number; isPreview?: boolean }) {
+  async updateLesson(@Param("id") id: string, @Body() body: { title?: string; contentBody?: string; videoUrl?: string; attachmentUrl?: string; quizQuestions?: unknown; passingScore?: number; durationSeconds?: number; isPreview?: boolean }) {
     return this.prisma.lesson.update({
       where: { id },
       data: {
         title: body.title,
         contentBody: body.contentBody,
         videoUrl: body.videoUrl,
+        attachmentUrl: body.attachmentUrl,
+        quizQuestions: body.quizQuestions as Prisma.InputJsonValue | undefined,
+        passingScore: body.passingScore,
         durationSeconds: body.durationSeconds,
         isPreview: body.isPreview,
       },

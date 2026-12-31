@@ -306,6 +306,9 @@ model Lesson {
   type            LessonType
   contentBody     String?
   videoUrl        String? // served only through entitlement-checked endpoint (BR-011)
+  attachmentUrl   String?
+  quizQuestions   Json?
+  passingScore    Int?
   durationSeconds Int?
   sortOrder       Int        @default(0)
   isPreview       Boolean    @default(false)
