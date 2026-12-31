@@ -156,7 +156,7 @@ export class CatalogController {
   }
 
   private programDto(p: {
-    id: string; title: string; slug: string; description: string; outcomes: string[];
+    id: string; title: string; slug: string; description: string; thumbnailUrl: string | null; outcomes: string[]; ageMin: number | null; ageMax: number | null;
     category: { name: string; slug: string } | null;
   }) {
     return {
@@ -164,13 +164,17 @@ export class CatalogController {
       title: p.title,
       slug: p.slug,
       description: p.description,
+      thumbnailUrl: p.thumbnailUrl,
       outcomes: p.outcomes,
+      ageMin: p.ageMin,
+      ageMax: p.ageMax,
+      ageLabel: p.ageMin != null && p.ageMax != null ? `${p.ageMin}–${p.ageMax} tahun` : null,
       category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
     };
   }
 
   private classCard(c: {
-    id: string; slug: string; name: string; priceAmount: number; currency: string;
+    id: string; slug: string; name: string; thumbnailUrl: string | null; priceAmount: number; currency: string;
     deliveryMode: string; startsAt: Date | null; endsAt: Date | null;
     registrationSetting: string; registrationStartAt: Date | null; registrationEndAt: Date | null;
     capacity: number | null; _count: { enrollments: number };
@@ -187,6 +191,7 @@ export class CatalogController {
       id: c.id,
       slug: c.slug,
       name: c.name,
+      thumbnailUrl: c.thumbnailUrl,
       priceAmount: c.priceAmount,
       currency: c.currency,
       deliveryMode: c.deliveryMode,

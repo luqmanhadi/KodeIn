@@ -3,7 +3,7 @@
     "api": {
       "root": "apps/api",
       "framework": "nestjs",
-      "buildCommand": "npx prisma generate && npx prisma migrate deploy && npm run seed && npm run build"
+      "buildCommand": "npx prisma generate && npx prisma migrate deploy && npm run build"
     },
     "web": {
       "root": "apps/web",

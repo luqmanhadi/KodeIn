@@ -1,0 +1,2 @@
+ALTER TABLE "Program" ADD COLUMN "ageMin" INTEGER;
+ALTER TABLE "Program" ADD COLUMN "ageMax" INTEGER;

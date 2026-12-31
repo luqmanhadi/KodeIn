@@ -32,6 +32,7 @@ model User {
   id           String             @id @default(uuid())
   email        String             @unique
   name         String
+  passwordHash String?
   avatarUrl    String?
   status       UserStatus         @default(ACTIVE)
   createdAt    DateTime           @default(now())
@@ -42,6 +43,7 @@ model User {
   rolesAssigned     UserRole[]         @relation("AssignedRoles")
   coursesOwned      Course[]
   programsCreated   Program[]
+  programsTutored   Program[]         @relation("ProgramTutor")
   classesCreated    Class[]
   auditActions      AuditLog[]         @relation("AuditActor")
   entitlements      Entitlement[]
@@ -70,6 +72,7 @@ model Role {
   code        RoleCode @unique
   name        String
   description String
+  thumbnailUrl String?
   users       UserRole[]
   permissions RolePermission[]
 }
@@ -135,7 +138,15 @@ model Program {
   title       String
   slug        String            @unique
   description String
+  thumbnailUrl String?
   outcomes    String[]
+  ageMin      Int?
+  ageMax      Int?
+  capacity    Int?
+  priceAmount Int?
+  deliveryMode DeliveryMode?
+  assignedTutorId String?
+  assignedTutor User? @relation("ProgramTutor", fields: [assignedTutorId], references: [id])
   categoryId  String?
   category    Category?         @relation(fields: [categoryId], references: [id])
   status      PublicationStatus @default(DRAFT)
@@ -228,6 +239,7 @@ model Class {
   name                String
   slug                String              @unique
   description         String
+  thumbnailUrl        String?
   deliveryMode        DeliveryMode        @default(LIVE)
   publicationStatus   PublicationStatus   @default(DRAFT)
   // admin setting; effective registration status is derived (window + capacity) — D-17

@@ -41,45 +41,71 @@ export class AdminContentController {
   async programs(@Query("status") status?: string) {
     return this.prisma.program.findMany({
       where: status ? { status: status as Prisma.EnumPublicationStatusFilter["equals"] } : {},
-      include: { category: true, _count: { select: { classes: true, courses: true } } },
+      include: { category: true, assignedTutor: { select: { id: true, name: true, email: true } }, _count: { select: { classes: true, courses: true } } },
       orderBy: { createdAt: "desc" },
     });
   }
 
   @Post("programs")
   @RequirePermissions("program.manage")
-  async createProgram(@CurrentUser() actor: RequestUser, @Body() body: { title?: string; slug?: string; description?: string; outcomes?: string[]; categoryId?: string }) {
+  async createProgram(@CurrentUser() actor: RequestUser, @Body() body: { title?: string; slug?: string; description?: string; thumbnailUrl?: string | null; outcomes?: string[]; categoryId?: string; ageMin?: number; ageMax?: number; capacity?: number | null; priceAmount?: number | null; deliveryMode?: "SELF_PACED" | "LIVE" | "HYBRID"; tutorUserId?: string | null }) {
     if (!body.title || !body.description) throw new BadRequestException({ code: "VALIDATION", message: "title & description wajib" });
     const slug = body.slug ? slugify(body.slug) : slugify(body.title);
     if (!SLUG_RE.test(slug)) throw new BadRequestException({ code: "INVALID_SLUG", message: "slug tidak valid" });
-    const p = await this.prisma.program.create({
-      data: {
-        title: body.title,
-        slug,
-        description: body.description,
-        outcomes: body.outcomes ?? [],
-        categoryId: body.categoryId,
-        createdById: actor.id,
-      },
-    });
+    if (body.ageMin != null && body.ageMax != null && body.ageMin > body.ageMax) throw new BadRequestException({ code: "INVALID_AGE", message: "Usia minimum tidak boleh lebih besar dari usia maksimum" });
+    if (body.priceAmount != null && (!Number.isInteger(body.priceAmount) || body.priceAmount < 0)) throw new BadRequestException({ code: "INVALID_PRICE", message: "Harga harus berupa angka >= 0" });
+    if (body.capacity != null && (!Number.isInteger(body.capacity) || body.capacity < 1)) throw new BadRequestException({ code: "INVALID_CAPACITY", message: "Kuota harus berupa angka minimal 1" });
+    if (body.tutorUserId) {
+      const tutor = await this.prisma.user.findFirst({ where: { id: body.tutorUserId, status: "ACTIVE", roles: { some: { role: { code: "TUTOR" } } } } });
+      if (!tutor) throw new BadRequestException({ code: "INVALID_TUTOR", message: "Tutor tidak ditemukan atau belum memiliki role TUTOR" });
+    }
+    const p = await this.prisma.program.create({ data: { title: body.title!, slug, description: body.description!, thumbnailUrl: body.thumbnailUrl || null, outcomes: body.outcomes ?? [], categoryId: body.categoryId, ageMin: body.ageMin, ageMax: body.ageMax, capacity: body.capacity, priceAmount: body.priceAmount, deliveryMode: body.deliveryMode, assignedTutorId: body.tutorUserId, createdById: actor.id } });
     await this.audit(actor, "program.created", "program", p.id, { title: p.title });
     return p;
   }
 
   @Patch("programs/:id")
   @RequirePermissions("program.manage")
-  async updateProgram(@CurrentUser() actor: RequestUser, @Param("id") id: string, @Body() body: { title?: string; description?: string; outcomes?: string[]; categoryId?: string }) {
+  async updateProgram(@CurrentUser() actor: RequestUser, @Param("id") id: string, @Body() body: { title?: string; description?: string; thumbnailUrl?: string | null; outcomes?: string[]; categoryId?: string | null; ageMin?: number | null; ageMax?: number | null; capacity?: number | null; priceAmount?: number | null; deliveryMode?: "SELF_PACED" | "LIVE" | "HYBRID" | null; tutorUserId?: string | null }) {
+    if (body.tutorUserId) {
+      const tutor = await this.prisma.user.findFirst({ where: { id: body.tutorUserId, status: "ACTIVE", roles: { some: { role: { code: "TUTOR" } } } } });
+      if (!tutor) throw new BadRequestException({ code: "INVALID_TUTOR", message: "Tutor tidak ditemukan atau belum memiliki role TUTOR" });
+    }
     const p = await this.prisma.program.update({
       where: { id },
       data: {
         title: body.title,
         description: body.description,
+        thumbnailUrl: body.thumbnailUrl,
         outcomes: body.outcomes,
         categoryId: body.categoryId,
+        ageMin: body.ageMin,
+        ageMax: body.ageMax,
+        capacity: body.capacity,
+        priceAmount: body.priceAmount,
+        deliveryMode: body.deliveryMode,
+        assignedTutorId: body.tutorUserId,
       },
     });
     await this.audit(actor, "program.updated", "program", id, { title: p.title });
     return p;
+  }
+
+  @Delete("programs/:id")
+  @RequirePermissions("program.manage")
+  async deleteProgram(@CurrentUser() actor: RequestUser, @Param("id") id: string) {
+    const program = await this.prisma.program.findUnique({ where: { id }, include: { _count: { select: { classes: true, courses: true } } } });
+    if (!program) throw new BadRequestException({ code: "NOT_FOUND", message: "Program tidak ditemukan" });
+    if (program._count.classes || program._count.courses) throw new BadRequestException({ code: "PROGRAM_IN_USE", message: "Program masih memiliki cohort atau course. Arsipkan program sebagai gantinya." });
+    await this.prisma.program.delete({ where: { id } });
+    await this.audit(actor, "program.deleted", "program", id, { title: program.title });
+    return { ok: true };
+  }
+
+  @Get("categories")
+  @RequirePermissions("program.manage")
+  async categories() {
+    return this.prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } });
   }
 
   @Post("programs/:id/publish")
@@ -165,7 +191,7 @@ export class AdminContentController {
   async createClass(
     @CurrentUser() actor: RequestUser,
     @Body() body: {
-      programId?: string; name?: string; slug?: string; description?: string;
+       programId?: string; name?: string; slug?: string; description?: string; thumbnailUrl?: string | null;
       deliveryMode?: "SELF_PACED" | "LIVE" | "HYBRID";
       priceAmount?: number; capacity?: number | null;
       registrationStartAt?: string | null; registrationEndAt?: string | null;
@@ -188,6 +214,7 @@ export class AdminContentController {
         name: body.name,
         slug,
         description: body.description,
+        thumbnailUrl: body.thumbnailUrl || null,
         deliveryMode: body.deliveryMode ?? "LIVE",
         priceAmount: body.priceAmount,
         capacity: body.capacity ?? null,

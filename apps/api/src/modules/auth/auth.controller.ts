@@ -18,8 +18,56 @@ const COOKIE_OPTS = {
 export class AuthController {
   constructor(private auth: AuthService) {}
 
+  private dashboardFor(roles: string[]) {
+    if (roles.includes("SUPER_ADMIN") || roles.includes("ADMIN")) return "/admin";
+    if (roles.includes("TUTOR")) return "/tutor";
+    return "/app";
+  }
+
   private get webUrl() {
     return process.env.WEB_APP_URL ?? "http://localhost:3000";
+  }
+
+  private async completeLogin(res: Response, userId: string) {
+    const token = await this.auth.issueSession(userId);
+    res.cookie(COOKIE, token, COOKIE_OPTS);
+    const context = await this.auth.userContext(userId);
+    return res.json({ ok: true, user: context, dashboard: this.dashboardFor(context?.roles ?? []) });
+  }
+
+  @Post("register")
+  @Public()
+  async register(@Body() body: { email?: string; name?: string; password?: string }, @Res() res: Response) {
+    const email = (body.email ?? "").trim().toLowerCase();
+    const name = (body.name ?? "").trim();
+    const password = body.password ?? "";
+    if (!/^\S+@\S+\.\S+$/.test(email) || name.length < 2 || password.length < 8) {
+      return res.status(400).json({ error: { code: "VALIDATION", message: "Nama, email valid, dan password minimal 8 karakter wajib diisi" } });
+    }
+    try {
+      const user = await this.auth.register(email, name, password);
+      return this.completeLogin(res, user.id);
+    } catch (error: any) {
+      if (error?.status) throw error;
+      console.error("[auth] register failed", error);
+      return res.status(503).json({ error: { code: "REGISTER_UNAVAILABLE", message: "Pendaftaran belum tersedia" } });
+    }
+  }
+
+  @Post("login")
+  @Public()
+  async login(@Body() body: { email?: string; password?: string }, @Res() res: Response) {
+    const email = (body.email ?? "").trim().toLowerCase();
+    const password = body.password ?? "";
+    try {
+      const result = await this.auth.passwordLogin(email, password);
+      if ("suspended" in result) return res.status(403).json({ error: { code: "ACCOUNT_SUSPENDED", message: "Akun disuspend" } });
+      return this.completeLogin(res, result.user.id);
+    } catch (error: any) {
+      if (error?.status === 401) throw error;
+      console.error("[auth] login failed", error);
+      return res.status(503).json({ error: { code: "LOGIN_UNAVAILABLE", message: "Login belum tersedia" } });
+    }
   }
 
   @Get("google")
@@ -54,7 +102,8 @@ export class AuthController {
     if ("suspended" in result) return res.redirect(`${web}/login?error=suspended`);
     const token = await this.auth.issueSession(result.user.id);
     res.cookie(COOKIE, token, COOKIE_OPTS);
-    return res.redirect(`${web}/app`);
+    const context = await this.auth.userContext(result.user.id);
+    return res.redirect(`${web}${this.dashboardFor(context?.roles ?? [])}`);
   }
 
   /** Passwordless demo/UAT login. Must be explicitly enabled by environment. */
@@ -77,7 +126,8 @@ export class AuthController {
     if ("suspended" in result) return res.status(403).json({ error: { code: "ACCOUNT_SUSPENDED", message: "Akun disuspend" } });
     const token = await this.auth.issueSession(result.user.id);
     res.cookie(COOKIE, token, COOKIE_OPTS);
-    return res.json({ ok: true });
+    const context = await this.auth.userContext(result.user.id);
+    return res.json({ ok: true, user: context, dashboard: this.dashboardFor(context?.roles ?? []) });
   }
 
   @Post("logout")
