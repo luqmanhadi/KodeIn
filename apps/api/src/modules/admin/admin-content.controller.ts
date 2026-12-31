@@ -415,13 +415,41 @@ export class AdminContentController {
     });
   }
 
+  private async attachCourseToProgram(programId: string, courseId: string) {
+    const classes = await this.prisma.class.findMany({ where: { programId }, select: { id: true } });
+    await this.prisma.$transaction([
+      this.prisma.programCourse.upsert({
+        where: { programId_courseId: { programId, courseId } },
+        create: { programId, courseId },
+        update: {},
+      }),
+      ...classes.map((item, index) => this.prisma.classCourse.upsert({
+        where: { classId_courseId: { classId: item.id, courseId } },
+        create: { classId: item.id, courseId, sortOrder: index },
+        update: {},
+      })),
+    ]);
+  }
+
+  @Post("programs/:id/courses")
+  @RequirePermissions("course.manage")
+  async attachCourse(@Param("id") programId: string, @Body() body: { courseId?: string }) {
+    if (!body.courseId) throw new BadRequestException({ code: "VALIDATION", message: "courseId wajib" });
+    const program = await this.prisma.program.findUnique({ where: { id: programId } });
+    const course = await this.prisma.course.findUnique({ where: { id: body.courseId } });
+    if (!program || !course) throw new BadRequestException({ code: "NOT_FOUND", message: "Program atau course tidak ditemukan" });
+    await this.attachCourseToProgram(programId, body.courseId);
+    return { ok: true };
+  }
+
   @Post("courses")
   @RequirePermissions("course.manage")
-  async createCourse(@CurrentUser() actor: RequestUser, @Body() body: { title?: string; description?: string }) {
+  async createCourse(@CurrentUser() actor: RequestUser, @Body() body: { title?: string; description?: string; programId?: string }) {
     if (!body.title) throw new BadRequestException({ code: "VALIDATION", message: "title wajib" });
     const c = await this.prisma.course.create({
       data: { title: body.title, slug: `${slugify(body.title)}-${Date.now().toString(36)}`, description: body.description ?? "" },
     });
+    if (body.programId) await this.attachCourseToProgram(body.programId, c.id);
     await this.audit(actor, "course.created", "course", c.id, { title: c.title });
     return c;
   }
