@@ -111,13 +111,34 @@ export class AdminContentController {
   @Post("programs/:id/publish")
   @RequirePermissions("class.publish")
   async publishProgram(@CurrentUser() actor: RequestUser, @Param("id") id: string) {
-    const p = await this.prisma.program.findUnique({ where: { id } });
+    const p = await this.prisma.program.findUnique({ where: { id }, include: { classes: true } });
     if (!p) throw new BadRequestException({ code: "NOT_FOUND", message: "Program tidak ditemukan" });
     // FR-ADM-003: mandatory fields before publish
     if (!p.title || !p.description) {
       throw new BadRequestException({ code: "PUBLISH_VALIDATION_FAILED", message: "Field wajib belum lengkap" });
     }
-    const updated = await this.prisma.program.update({ where: { id }, data: { status: "PUBLISHED" } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const program = await tx.program.update({ where: { id }, data: { status: "PUBLISHED" } });
+      // A published program must have at least one purchasable class in the learner catalog.
+      if (p.classes.length === 0) {
+        await tx.class.create({
+          data: {
+            programId: id,
+            name: program.title,
+            slug: `${program.slug}-class`,
+            description: program.description,
+            thumbnailUrl: program.thumbnailUrl,
+            deliveryMode: program.deliveryMode ?? "LIVE",
+            priceAmount: program.priceAmount ?? 0,
+            capacity: program.capacity,
+            publicationStatus: "PUBLISHED",
+            registrationSetting: "AUTO",
+            createdById: actor.id,
+          },
+        });
+      }
+      return program;
+    });
     await this.audit(actor, "program.published", "program", id, { status: updated.status });
     return updated;
   }
