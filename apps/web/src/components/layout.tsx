@@ -10,7 +10,12 @@ export function PublicHeader() {
   const router = useRouter();
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const isWorkspace = pathname === "/app" || pathname.startsWith("/app/") || pathname === "/tutor" || pathname.startsWith("/tutor/") || pathname === "/admin" || pathname.startsWith("/admin/");
-  useEffect(() => { fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" }).then((response) => response.ok ? response.json() : null).then(setUser).catch(() => setUser(null)); }, []);
+  useEffect(() => {
+    // Public marketing/catalog pages do not need an auth round-trip to render.
+    // Workspace pages still resolve the session so RBAC navigation is accurate.
+    if (!isWorkspace && !isAuthPage) { setUser(null); return; }
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" }).then((response) => response.ok ? response.json() : null).then(setUser).catch(() => setUser(null));
+  }, [isWorkspace, isAuthPage]);
   async function logout() {
     try { await api("/auth/logout", { method: "POST" }); } finally { setUser(null); router.push("/"); router.refresh(); }
   }

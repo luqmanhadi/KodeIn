@@ -1,4 +1,5 @@
-import { Controller, Get, NotFoundException, Param, Query } from "@nestjs/common";
+import { Controller, Get, NotFoundException, Param, Query, Res } from "@nestjs/common";
+import { Response } from "express";
 import { PrismaService } from "../../common/prisma.service";
 import { Public, CurrentUser, RequestUser } from "../../common/decorators";
 import { effectiveRegistration } from "../../common/lib/domain";
@@ -12,7 +13,8 @@ export class CatalogController {
 
   @Get("programs")
   @Public()
-  async listPrograms(@Query("q") q?: string) {
+  async listPrograms(@Query("q") q?: string, @Res({ passthrough: true }) res?: Response) {
+    res?.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
     const programs = await this.prisma.program.findMany({
       where: {
         status: "PUBLISHED",
